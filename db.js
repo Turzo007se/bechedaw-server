@@ -34,8 +34,8 @@ if (local) {
   await init.close();
   uri += "?replicaSet=testset";
 }
-if (!uri || (!local && !env.BETTER_AUTH_SECRET))
-  throw Error("Set MONGODB_URI and BETTER_AUTH_SECRET");
+if (!uri || (!local && (!env.APP_URL || !env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length<32)))
+  throw Error("Set MONGODB_URI, APP_URL and a persistent BETTER_AUTH_SECRET (32+ characters)");
 const client = await new MongoClient(uri).connect();
 export const db = client.db(env.DB_NAME || "bechedaw"),
   c = (name) => db.collection(name);
@@ -64,3 +64,4 @@ export async function notify(userId, message, opt = {}) {
     opt,
   );
 }
+

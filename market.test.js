@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 const base='http://127.0.0.1:4000/api'
-const request=(path,data,headers={})=>fetch(base+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...headers},body:data&&JSON.stringify(data)})
+const request=(path,data,headers={})=>fetch(base+path,{method:data?'POST':'GET',headers:{origin:'http://localhost:3000','Content-Type':'application/json',...headers},body:data&&JSON.stringify(data)})
 async function login(role){
  const r=await request('/auth/sign-in/email',{email:role+'@example.com',password:'Market123'})
- assert.equal(r.status,200)
+ if(!r.ok)throw Error(await r.text())
  const cookie=r.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ')
  const {token}=await (await request('/auth/token',null,{cookie})).json()
  return async(path,data,status=200)=>{
@@ -58,3 +58,4 @@ test('local simulation only',async()=>{
  await admin('/admin/people/'+uid,{action:'ban'})
  await pending('/inventory',null,403)
 })
+

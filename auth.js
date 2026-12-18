@@ -4,10 +4,17 @@ import { jwt } from "better-auth/plugins";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { createLocalJWKSet, jwtVerify } from "jose";
 import { randomBytes } from "node:crypto";
-import { db, c, id, check, env, origin } from "./db.js";
+import {existsSync,readFileSync,writeFileSync} from "node:fs";
+import { db, c, id, check, env, origin,local } from "./db.js";
+let secret=env.BETTER_AUTH_SECRET;
+if(local&&!secret){
+const path=".data/local-secret"
+if(!existsSync(path))writeFileSync(path,randomBytes(48).toString("hex"),{mode:0o600,flag:"wx"})
+secret=readFileSync(path,"utf8")
+}
 export const auth = betterAuth({
   baseURL: origin,
-  secret: env.BETTER_AUTH_SECRET || randomBytes(48).toString("hex"),
+  secret,
   database: mongodbAdapter(db, { transaction: false }),
   user: { modelName: "users" },
   emailAndPassword: { enabled: true, minPasswordLength: 6, autoSignIn: false },
@@ -54,3 +61,4 @@ export const role = (r) => (req, res, next) => {
   check(r === "seller" ? approved(req.u) : req.u.role === r);
   next();
 };
+
