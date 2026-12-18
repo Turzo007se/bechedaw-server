@@ -4,7 +4,7 @@ A community marketplace for pre-owned goods in Bangladesh. Verified sellers subm
 
 [Client repository](https://github.com/Turzo007se/bechedaw-client) · [API repository](https://github.com/Turzo007se/bechedaw-server)
 
-**Live URL** is pending hosting credentials. Local site runs at http://localhost:3000.
+[Hosted site](https://web-production-0508aa33.up.railway.app) requires Atlas network access for the API. Local site runs at http://localhost:3000.
 
 ## Run locally
 
@@ -56,3 +56,4 @@ Use a separate disposable development database by setting DB_NAME before startin
 ## Packages
 
 Client uses Next.js, React, React DOM, Tailwind CSS with PostCSS, DaisyUI, Motion, Lucide React, Plus Jakarta Sans from Fontsource, jsPDF, Playwright and Prettier. Server uses Express, MongoDB, Better Auth, jose, Stripe, Zod, dotenv, express-rate-limit and mongodb-memory-server-core. Gemini uses native fetch. See package-lock.json for pinned versions.
+

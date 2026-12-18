@@ -42,7 +42,33 @@ if (
   throw Error(
     "Set MONGODB_URI, APP_URL and a persistent BETTER_AUTH_SECRET (32+ characters)",
   );
-const client = await new MongoClient(uri).connect();
+async function connectDatabase() {
+  for (let attempt = 1; ; attempt++) {
+    const mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 12000 });
+    try {
+      return await mongo.connect();
+    } catch (error) {
+      await mongo.close();
+      if (local || error.name !== "MongoServerSelectionError") throw error;
+      console.error("MongoDB connection unavailable. Retrying in 15 seconds.");
+      if (env.RAILWAY_SERVICE_ID && attempt % 10 === 1) {
+        // Only request our public address, without sending any database information.
+        try {
+          const response = await fetch("https://checkip.amazonaws.com", {
+            signal: AbortSignal.timeout(5000),
+          });
+          const address = (await response.text()).trim();
+          if (/^\d{1,3}(\.\d{1,3}){3}$/.test(address))
+            console.info("API outbound IPv4 for Atlas access list:", address);
+        } catch {
+          console.warn("Could not check outbound address.");
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 15000));
+    }
+  }
+}
+const client = await connectDatabase();
 export const db = client.db(env.DB_NAME || "bechedaw"),
   c = (name) => db.collection(name);
 export const tx = (fn) =>
