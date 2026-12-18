@@ -53,17 +53,15 @@ app.use((err, req, res, next) => {
         ? 409
         : err.statusCode || Number(err.status) || 500;
   if (status >= 500) console.error(err.name, err.message);
-  res
-    .status(status)
-    .json({
-      message:
-        err.issues?.[0]?.message ||
-        (status === 409
-          ? "Duplicate record or action no longer available"
-          : status === 500
-            ? "Unable to complete this request."
-            : err.message),
-    });
+  res.status(status).json({
+    message:
+      err.issues?.[0]?.message ||
+      (status === 409
+        ? "Duplicate record or action no longer available"
+        : status === 500
+          ? "Unable to complete this request."
+          : err.message),
+  });
 });
 app.listen(env.PORT || 4000, local ? "127.0.0.1" : "0.0.0.0", () =>
   console.log("Marketplace API ready"),

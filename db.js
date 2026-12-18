@@ -20,22 +20,28 @@ if (local) {
   uri = mongo.getUri();
   const init = await new MongoClient(uri, { directConnection: true }).connect();
   try {
-    await init
-      .db("admin")
-      .command({
-        replSetInitiate: {
-          _id: "testset",
-          members: [{ _id: 0, host: "127.0.0.1:27177" }],
-        },
-      });
+    await init.db("admin").command({
+      replSetInitiate: {
+        _id: "testset",
+        members: [{ _id: 0, host: "127.0.0.1:27177" }],
+      },
+    });
   } catch (e) {
     if (e.code !== 23) throw e;
   }
   await init.close();
   uri += "?replicaSet=testset";
 }
-if (!uri || (!local && (!env.APP_URL || !env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length<32)))
-  throw Error("Set MONGODB_URI, APP_URL and a persistent BETTER_AUTH_SECRET (32+ characters)");
+if (
+  !uri ||
+  (!local &&
+    (!env.APP_URL ||
+      !env.BETTER_AUTH_SECRET ||
+      env.BETTER_AUTH_SECRET.length < 32))
+)
+  throw Error(
+    "Set MONGODB_URI, APP_URL and a persistent BETTER_AUTH_SECRET (32+ characters)",
+  );
 const client = await new MongoClient(uri).connect();
 export const db = client.db(env.DB_NAME || "bechedaw"),
   c = (name) => db.collection(name);
@@ -64,4 +70,3 @@ export async function notify(userId, message, opt = {}) {
     opt,
   );
 }
-

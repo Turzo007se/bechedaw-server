@@ -54,7 +54,8 @@ export async function analytics({ u }, res) {
   const stats = {
     Orders: 0,
     [shop || admin ? "Revenue" : "Spent"]: 0,
-    ...(shop&&{"To ship":0}),...data.totals[0],
+    ...(shop && { "To ship": 0 }),
+    ...data.totals[0],
   };
   delete stats._id;
   delete data.totals;
@@ -129,4 +130,3 @@ export async function analytics({ u }, res) {
     ).n;
   res.json({ stats, data });
 }
-

@@ -34,17 +34,22 @@ export async function seed() {
       });
       await c("users").updateOne({ _id: key }, { $set: { role: "admin" } });
     }
-    if (!env.DEMO_PASSWORD || await c("users").countDocuments()!==1 || !await c("users").findOne({role:"admin"})) return;
+    if (
+      !env.DEMO_PASSWORD ||
+      (await c("users").countDocuments()) !== 1 ||
+      !(await c("users").findOne({ role: "admin" }))
+    )
+      return;
   }
   for (const [i, role] of ["admin", "buyer", "seller"].entries()) {
-    if(!local&&i===0)continue;
+    if (!local && i === 0) continue;
     const email = role + "@example.com";
     if (await c("users").findOne({ email })) continue;
     const key = await register({
       role: "user",
       name: ["Nadia Karim", "Arif Islam", "Rafi Ahmed"][i],
       email,
-      password: local?"Market123":env.DEMO_PASSWORD,
+      password: local ? "Market123" : env.DEMO_PASSWORD,
       image: "/" + (14 + i) + ".jpg",
     });
     if (i !== 1)
@@ -151,5 +156,3 @@ export async function seed() {
     })),
   );
 }
-
-

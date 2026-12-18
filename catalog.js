@@ -81,7 +81,11 @@ catalog.get("/listings/:id", async ({ params }, res) => {
       { projection: { name: 1, comment: 1, rating: 1 } },
     )
     .toArray();
-    const [rating]=await c("reviews").aggregate([{$match:{sellerId:item.sellerId,removed:{$ne:true}}},{$group:{_id:null,average:{$avg:"$rating"}}}]).toArray()
- res.json({ ...item, seller, reviews,average:rating?.average });
+  const [rating] = await c("reviews")
+    .aggregate([
+      { $match: { sellerId: item.sellerId, removed: { $ne: true } } },
+      { $group: { _id: null, average: { $avg: "$rating" } } },
+    ])
+    .toArray();
+  res.json({ ...item, seller, reviews, average: rating?.average });
 });
-
