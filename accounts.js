@@ -1,0 +1,43 @@
+import {Router} from 'express'
+import {auth,signed,approved} from './auth.js'
+import {c,id,tx,check} from './db.js'
+import {account,profile,business} from './validation.js'
+export const accounts=Router()
+export async function register(body){
+ const {role,...data}=account.parse(body), shop=role==='seller'?business.parse(body):null
+ check(!await c('users').findOne({email:data.email}),'Email already registered',409)
+ const {user}=await auth.api.signUpEmail({body:data})
+ const userId=id(user.id)
+ await tx(async opt=>{
+ await c('users').updateOne({_id:userId},{$set:{role,wishlist:[],isBanned:false,...shop&&{sellerStatus:'pending',businessName:shop.businessName,businessDescription:shop.businessDescription}}},opt)
+ if(shop)await c('sellerApplications').insertOne({...shop,userId,status:'pending',createdAt:new Date()},opt)
+ })
+ return userId
+}
+accounts.post('/register',async(req,res)=>{await register(req.body);res.json({ok:true})})
+accounts.use(signed)
+accounts.get('/me',async({u},res)=>{
+ const app=await c('sellerApplications').findOne({userId:u._id},{projection:{nidOrDocument:0}})
+ const notices=await c('notifications').find({userId:u._id}).sort({_id:-1}).limit(12).toArray()
+ res.json({...u,app,notices})
+})
+accounts.post('/profile',async({u,body},res)=>{
+ const fields=profile.parse(body)
+ if(approved(u))Object.assign(fields,business.omit({nidOrDocument:true}).parse(body))
+ await c('users').updateOne({_id:u._id},{$set:{...fields,updatedAt:new Date()}})
+ res.json({ok:true})
+})
+accounts.post('/apply',async({u,body},res)=>{
+ check(u.role==='user'||u.sellerStatus==='rejected')
+ await tx(async opt=>{
+ await c('sellerApplications').updateOne({userId:u._id,status:{$nin:['approved','pending']}},{$set:{...business.parse(body),status:'pending',createdAt:new Date()},$unset:{reviewedAt:'',reviewedBy:''}},{...opt,upsert:true})
+ if(u.role==='seller')await c('users').updateOne({_id:u._id},{$set:{sellerStatus:'pending'}},opt)
+ })
+ res.json({ok:true})
+})
+accounts.post('/save/:id',async({u,params},res)=>{
+ const key=id(params.id)
+ check(await c('listings').findOne({_id:key,status:'approved'}),'Unavailable',404)
+ await c('users').updateOne({_id:u._id},[{ $set:{wishlist:{$cond:[{$in:[key,'$wishlist']},{$setDifference:['$wishlist',[key]]},{$setUnion:['$wishlist',[key]]}]}}}])
+ res.json({ok:true})
+})
