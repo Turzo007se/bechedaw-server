@@ -4,8 +4,8 @@ import { c, id, tx, check } from "./db.js";
 import { account, profile, business } from "./validation.js";
 export const accounts = Router();
 export async function register(body) {
-  const { role, ...data } = account.parse(body),
-    shop = role === "seller" ? business.parse(body) : null;
+  const { role, ...data } = await account.parseAsync(body),
+    shop = role === "seller" ? await business.parseAsync(body) : null;
   check(
     !(await c("users").findOne({ email: data.email })),
     "Email already registered",
@@ -56,7 +56,7 @@ accounts.get("/me", async ({ u }, res) => {
   res.json({ ...u, app, notices });
 });
 accounts.post("/profile", async ({ u, body }, res) => {
-  const fields = profile.parse(body);
+  const fields = await profile.parseAsync(body);
   if (approved(u))
     Object.assign(fields, business.omit({ nidOrDocument: true }).parse(body));
   await c("users").updateOne(
@@ -67,12 +67,33 @@ accounts.post("/profile", async ({ u, body }, res) => {
 });
 accounts.post("/apply", async ({ u, body }, res) => {
   check(u.role === "user" || u.sellerStatus === "rejected");
+  const application = await business.parseAsync(body);
   await tx(async (opt) => {
+    const old = await c("sellerApplications").findOne({ userId: u._id }, opt);
+    check(
+      !old || old.status === "rejected",
+      "An application is already on file",
+      409,
+    );
+    const history =
+      old?.history ||
+      (old?.reviewedAt
+        ? [
+            {
+              status: old.status,
+              reviewedAt: old.reviewedAt,
+              reviewedBy: old.reviewedBy,
+              businessName: old.businessName,
+              submittedAt: old.createdAt,
+            },
+          ]
+        : []);
     await c("sellerApplications").updateOne(
       { userId: u._id, status: { $nin: ["approved", "pending"] } },
       {
         $set: {
-          ...business.parse(body),
+          ...application,
+          history,
           status: "pending",
           createdAt: new Date(),
         },
@@ -90,6 +111,7 @@ accounts.post("/apply", async ({ u, body }, res) => {
   res.json({ ok: true });
 });
 accounts.post("/save/:id", async ({ u, params }, res) => {
+  check(u.role !== "admin");
   const key = id(params.id);
   check(
     await c("listings").findOne({ _id: key, status: "approved" }),

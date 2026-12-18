@@ -5,9 +5,10 @@ import { signed, role } from "./auth.js";
 import { search } from "./catalog.js";
 export const inventory = Router();
 inventory.use(signed);
-inventory.get("/wishlist", async ({ u, query }, res) =>
-  res.json(await search(query, { _id: { $in: u.wishlist } })),
-);
+inventory.get("/wishlist", async ({ u, query }, res) => {
+  check(u.role !== "admin");
+  res.json(await search(query, { _id: { $in: u.wishlist } }));
+});
 inventory.use(role("seller"));
 inventory.get("/", async ({ u }, res) =>
   res.json(
@@ -18,7 +19,7 @@ inventory.get("/", async ({ u }, res) =>
   ),
 );
 inventory.post("/", async ({ u, body }, res) => {
-  const data = listing.parse(body);
+  const data = await listing.parseAsync(body);
   data.categoryId = id(data.categoryId);
   const now = new Date(),
     fields = {

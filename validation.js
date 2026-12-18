@@ -1,13 +1,32 @@
 import { z } from "zod";
+import sharp from "sharp";
 export const str = z.string().trim().min(1).max(250),
   desc = str.max(2000);
 export const image = z
   .string()
   .max(950000)
-  .regex(
-    /^(https:\/\/[^\s]+|\/\d+\.jpg|data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*)$/,
-    "Choose a valid image under 680 KB or an HTTPS URL",
-  );
+  .refine(async (value) => {
+    if (/^\/(?:[0-9]|1[0-6])\.jpg$/.test(value)) return true;
+    if (value.length > 921000) return false;
+    const match =
+      /^data:image\/(png|jpeg|webp);base64,([a-zA-Z0-9+/]+=*)$/.exec(value);
+    if (!match) return false;
+    const data = Buffer.from(match[2], "base64");
+    if (data.length > 690000 || data.toString("base64") !== match[2])
+      return false;
+    try {
+      const decoder = sharp(data, {
+        limitInputPixels: 20000000,
+        failOn: "warning",
+      });
+      const meta = await decoder.metadata();
+      if (meta.format !== match[1] || (meta.pages || 1) !== 1) return false;
+      await decoder.resize(64, 64).raw().toBuffer();
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Upload a valid JPEG, PNG or WebP image up to 690 KB and 20 megapixels.");
 export const business = z.object({
   businessName: str,
   businessDescription: desc,

@@ -50,10 +50,21 @@ admin.post("/people/:id", async ({ u, params, body }, res) => {
           : ["approved", "rejected"].includes(action),
       );
       const status = promote ? "approved" : action;
+      const previous = await c("sellerApplications").findOne({ userId }, opt);
+      const reviewedAt = new Date();
       const app = await c("sellerApplications").findOneAndUpdate(
         { userId, status: promote ? { $ne: "approved" } : "pending" },
         {
-          $set: { status, reviewedBy: u._id, reviewedAt: new Date() },
+          $set: { status, reviewedBy: u._id, reviewedAt },
+          $push: {
+            history: {
+              status,
+              reviewedAt,
+              reviewedBy: u._id,
+              submittedAt: previous?.createdAt || reviewedAt,
+              businessName: previous?.businessName || user.name,
+            },
+          },
           $setOnInsert: { createdAt: new Date() },
         },
         { ...opt, returnDocument: "after", upsert: promote },
@@ -78,7 +89,7 @@ admin.post("/listings/:id", async ({ params, body }, res) => {
   res.json({ ok: true });
 });
 admin.post("/categories", async ({ body }, res) => {
-  const fields = category.parse(body);
+  const fields = await category.parseAsync(body);
   if (body._id)
     await c("categories").updateOne({ _id: id(body._id) }, { $set: fields });
   else await c("categories").insertOne({ ...fields, createdAt: new Date() });

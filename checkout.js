@@ -5,7 +5,9 @@ import { c, id, env, tx, origin, local, check, same, notify } from "./db.js";
 import { visible } from "./catalog.js";
 import { str } from "./validation.js";
 import { signed } from "./auth.js";
-const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2025-03-31.basil" }) : null;
+const stripe = env.STRIPE_SECRET_KEY
+  ? new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2025-03-31.basil" })
+  : null;
 export const demo = local && !stripe;
 export const checkout = Router();
 async function settle(orderId, paid, transactionId, gatewayResponse = {}) {
@@ -102,8 +104,9 @@ checkout.get("/return", async (req, res) => {
 });
 checkout.use(signed);
 checkout.post("/:id", async ({ u, body, params }, res) => {
+  check(u.role !== "admin");
   check(stripe || demo, "Checkout is not configured", 503);
-  const shippingAddress = str.parse(body.shippingAddress),
+  const shippingAddress = str.min(5).parse(body.shippingAddress),
     listingId = id(params.id),
     orderId = new ObjectId(),
     createdAt = new Date();
@@ -250,4 +253,3 @@ export async function reconcile() {
   }))
     await verify(await stripe.checkout.sessions.retrieve(order.sessionId));
 }
-
