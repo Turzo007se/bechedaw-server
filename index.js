@@ -63,10 +63,11 @@ app.use((err, req, res, next) => {
           : err.message),
   });
 });
-app.listen(env.PORT || 4000, local ? "127.0.0.1" : "0.0.0.0", () =>
+app.listen(env.PORT || 4000, local ? "127.0.0.1" : "::", () =>
   console.log("Marketplace API ready"),
 );
 setInterval(
   () => reconcile().catch((e) => console.error(e.message)),
   60000,
 ).unref();
+
