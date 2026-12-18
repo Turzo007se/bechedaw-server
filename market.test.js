@@ -55,7 +55,13 @@ test("local simulation only", async () => {
   const pending = await login(person);
   await pending("/inventory", null, 403);
   const uid = (await pending("/account/me"))._id;
+  await admin("/admin/people/" + uid, { action: "rejected" });
+  await pending("/account/apply", application);
   await admin("/admin/people/" + uid, { action: "approved" });
+  assert.deepEqual(
+    (await pending("/account/me")).app.history.map((x) => x.status),
+    ["rejected", "approved"],
+  );
   await pending("/inventory");
   await buyer("/admin/people", null, 403);
   await buyer("/inventory", null, 403);
@@ -72,6 +78,16 @@ test("local simulation only", async () => {
     location: "Dhaka",
   };
   await seller("/inventory", data);
+  await seller(
+    "/inventory",
+    { ...data, images: ["https://example.com/fake.txt"] },
+    400,
+  );
+  await seller(
+    "/inventory",
+    { ...data, images: ["data:image/png;base64,ZmFrZQ=="] },
+    400,
+  );
   const key = (await seller("/inventory")).find((x) => x.title === title)._id;
   await buyer("/listings/" + key, null, 404);
   await admin("/admin/listings/" + key, { action: "approved" });
@@ -84,10 +100,16 @@ test("local simulation only", async () => {
   const pay = "/checkout/" + key,
     address = { shippingAddress: "Dhaka, Bangladesh", price: 1200 };
   await buyer(pay, { ...address, price: 100 }, 409);
+  await admin(pay, address, 403);
+  await admin("/account/save/" + key, {}, 403);
   await buyer(pay, address);
   await buyer(pay, address, 409);
   const order = (await buyer("/orders")).find((x) => x.listingId === key);
   assert.equal(order.amount, 1200);
+  const stats = (await admin("/analytics")).sellers.find(
+    (s) => s._id === order.sellerId,
+  );
+  assert.ok(stats.orders >= 1 && stats.revenue >= 1200 && stats.listings >= 1);
   const path = "/orders/" + order._id;
   await pending(path, { action: "shipped" }, 403);
   await buyer(path, { action: "delivered" }, 403);

@@ -119,6 +119,45 @@ export async function analytics({ u }, res) {
       Waiting: apps.Waiting[0]?.n || 0,
     });
     data.Approvals = apps.Approvals;
+    const sellers = await c("users")
+      .aggregate([
+        { $match: { role: "seller", sellerStatus: "approved" } },
+        {
+          $lookup: {
+            from: "listings",
+            localField: "_id",
+            foreignField: "sellerId",
+            pipeline: [
+              { $match: { status: { $ne: "removed" } } },
+              { $count: "count" },
+            ],
+            as: "stock",
+          },
+        },
+        {
+          $lookup: {
+            from: "orders",
+            localField: "_id",
+            foreignField: "sellerId",
+            pipeline: [
+              { $match: { paymentStatus: { $in: ["paid", "refunded"] } } },
+              { $group: { _id: null, count: sum, revenue: money } },
+            ],
+            as: "sales",
+          },
+        },
+        {
+          $project: {
+            name: 1,
+            listings: { $ifNull: [{ $first: "$stock.count" }, 0] },
+            orders: { $ifNull: [{ $first: "$sales.count" }, 0] },
+            revenue: { $ifNull: [{ $first: "$sales.revenue" }, 0] },
+          },
+        },
+        { $sort: { revenue: -1, name: 1 } },
+      ])
+      .toArray();
+    return res.json({ stats, data, sellers });
   } else if (!shop)
     stats.Saved = (
       await c("users")

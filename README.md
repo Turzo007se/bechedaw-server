@@ -10,7 +10,7 @@ A community marketplace for pre-owned goods in Bangladesh. Verified sellers subm
 
 On the hosted site, use admin@bechedaw.example for the administrator, buyer@example.com for purchases and seller@example.com for sales. The owner provides the hosted passwords privately. Local demo passwords apply only to the local database.
 
-Production checks covered all three dashboards after refresh, buyer access restrictions, catalogue pagination, Gemini search, and Stripe test checkout expiry with automatic inventory release. Payments are in Stripe test mode.
+Production checks covered all three dashboards after refresh, buyer access restrictions, catalogue pagination, Gemini search, Stripe test checkout expiry with automatic inventory release, and a successful Stripe test payment followed by PDF download, shipment, delivery and refund. Payments are in Stripe test mode.
 
 ## Run locally
 
@@ -44,8 +44,8 @@ These accounts are only created automatically in the local database. Use fiction
 - Next App Router with responsive search, server pagination, featured products, Motion and saved items with price drop notifications.
 - Better Auth email sessions with per-request JWT and database authorization. Seller applications, item moderation, bans and category controls.
 - Single-item reservation, Stripe Checkout in BDT, verified callbacks, shipping timeline, refund requests, downloadable PDF receipts and one review per delivered order.
-- Role-specific dashboards with MongoDB aggregations and activity notifications. The assistant maps Gemini suggestions back to public inventory and approved FAQs.
-- Photos from Unsplash are stored under public. Images supplied through forms use HTTPS links or small inline images. The newsletter is a UI demonstration. Contact and social destinations are sample values.
+- Role-specific dashboards with MongoDB aggregations and activity notifications. Gemini converts requests into filters. The API queries public inventory, computes price comparisons and falls back to catalogue search if Gemini is unavailable.
+- Photos from Unsplash are stored under public. Upload JPEG, PNG or WebP images of up to 690 KB and 20 megapixels. The browser and server both decode uploads. The newsletter is a UI demonstration. Public technical feedback goes to GitHub Issues. Social links share the storefront. Keep private order details in the dashboard.
 
 ## Deployment
 
@@ -61,4 +61,4 @@ Use a separate disposable development database by setting DB_NAME before startin
 
 ## Packages
 
-Client uses Next.js, React, React DOM, Tailwind CSS with PostCSS, DaisyUI, Motion, Lucide React, Plus Jakarta Sans from Fontsource, jsPDF, Playwright and Prettier. Server uses Express, MongoDB, Better Auth, jose, Stripe, Zod, dotenv, express-rate-limit and mongodb-memory-server-core. Gemini uses native fetch. See package-lock.json for pinned versions.
+Client uses Next.js, React, React DOM, Tailwind CSS with PostCSS, DaisyUI, Motion, Lucide React, Plus Jakarta Sans from Fontsource, jsPDF, Playwright and Prettier. Server uses Express, MongoDB, Better Auth, jose, Stripe, Zod, dotenv, express-rate-limit, Sharp and mongodb-memory-server-core. Gemini uses native fetch. See package-lock.json for pinned versions.
