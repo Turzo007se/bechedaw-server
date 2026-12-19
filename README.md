@@ -55,6 +55,15 @@ Set server variables from .env.example using your host's secrets manager. Use NO
 
 Set STRIPE_SECRET_KEY for test mode and configure checkout.session.completed and checkout.session.expired to POST to the site's /api/webhook. Save the signing secret as STRIPE_WEBHOOK_SECRET. Verify that the Stripe account supports BDT. Set GEMINI_API_KEY and GEMINI_MODEL to a model enabled for your account. Verify /api/health, login and reload each role, complete a test payment and check the AI response before submission.
 
+### Moving the API to Render
+
+The optional `render.yaml` Blueprint targets a free Node service in Singapore. Manual deployments keep a push from switching the live backend unexpectedly. Free services sleep after 15 idle minutes, so test a cold start before relying on this setup for evaluation.
+
+1. Connect this repository to Render and supply the existing database URI, database name, Better Auth secret and provider secrets through the dashboard. Keep APP_URL equal to the public frontend origin. Leave PORT to Render. Exclude hosting tokens and bootstrap passwords.
+2. In the API service, open **Connect → Outbound**. Add each [listed CIDR range](https://render.com/docs/outbound-ip-addresses) to the correct Atlas project. Keep the Railway entries during testing. These ranges are shared and can change with the provider or region.
+3. Check the Render service's `/api/health` and `/api/listings` endpoints. Record the old API_ORIGIN for rollback. Update the frontend's API_ORIGIN and rebuild it. Check all three logins and session refreshes.
+4. Move the existing Stripe test webhook endpoint to the new API's `/api/webhook` and verify a test event. If creating a separate endpoint, use its own signing secret. Confirm checkout, inventory release and assistant responses before retiring the previous API. Roll back by restoring the previous webhook URL and API_ORIGIN and rebuilding the frontend.
+
 ## Tests
 
 Use a separate disposable development database by setting DB_NAME before starting the server. The tests write data. With the local API running in simulation mode, run `npm test` in server. With both services running and Chrome installed, run `node smoke.mjs` in client against a fresh demo catalogue. This buys the sample backpack and checks the receipt.
