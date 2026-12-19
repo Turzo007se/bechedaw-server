@@ -8,7 +8,7 @@ A community marketplace for pre-owned goods in Bangladesh. Verified sellers subm
 
 ## Hosted evaluation
 
-On the hosted site, use admin@bechedaw.example for the administrator, buyer@example.com for purchases and seller@example.com for sales. The owner provides the hosted passwords privately. Local demo passwords apply only to the local database.
+On the hosted site, use admin@bechedaw.com for the administrator, buyer@example.com for purchases and seller@example.com for sales. The owner provides the hosted passwords privately. Local demo passwords apply only to the local database.
 
 Production checks covered all three dashboards after refresh, buyer access restrictions, catalogue pagination, Gemini search, Stripe test checkout expiry with automatic inventory release, and a successful Stripe test payment followed by PDF download, shipment, delivery and refund. Payments are in Stripe test mode.
 
