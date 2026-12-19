@@ -1,7 +1,9 @@
 import { Router } from "express";
+import { fromNodeHeaders } from "better-auth/node";
+import { rateLimit } from "express-rate-limit";
 import { auth, signed, approved } from "./auth.js";
 import { c, id, tx, check } from "./db.js";
-import { account, profile, business } from "./validation.js";
+import { account, profile, business, passwordChange } from "./validation.js";
 export const accounts = Router();
 export async function register(body) {
   const { role, ...data } = await account.parseAsync(body),
@@ -43,6 +45,38 @@ accounts.post("/register", async (req, res) => {
   res.json({ ok: true });
 });
 accounts.use(signed);
+accounts.post(
+  "/password",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 8,
+    keyGenerator: (req) => String(req.u._id),
+    message: {
+      message: "Too many password attempts. Try again in 15 minutes.",
+    },
+  }),
+  async (req, res) => {
+    const fields = passwordChange.parse(req.body);
+    const result = await auth.api.changePassword({
+      headers: fromNodeHeaders(req.headers),
+      body: { ...fields, revokeOtherSessions: true },
+      asResponse: true,
+    });
+    if (!result.ok) {
+      const error = await result.json().catch(() => ({}));
+      return res.status(result.status).json({
+        message:
+          error.code === "INVALID_PASSWORD"
+            ? "Your current password is incorrect."
+            : "Could not change your password. Sign in again and retry.",
+      });
+    }
+    // Better Auth rotates the current session when revoking the other sessions.
+    for (const cookie of result.headers.getSetCookie())
+      res.append("Set-Cookie", cookie);
+    res.json({ ok: true });
+  },
+);
 accounts.get("/me", async ({ u }, res) => {
   const app = await c("sellerApplications").findOne(
     { userId: u._id },
@@ -53,7 +87,7 @@ accounts.get("/me", async ({ u }, res) => {
     .sort({ _id: -1 })
     .limit(12)
     .toArray();
-  res.json({ ...u, app, notices });
+  res.json({ ...u, app, notices, canChangePassword: true });
 });
 accounts.post("/profile", async ({ u, body }, res) => {
   const fields = await profile.parseAsync(body);

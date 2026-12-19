@@ -44,6 +44,16 @@ export const account = z.object({
   image,
   role: z.enum(["user", "seller"]),
 });
+export const passwordChange = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password.").max(128),
+    newPassword: account.shape.password,
+  })
+  .strict()
+  .refine(
+    ({ currentPassword, newPassword }) => currentPassword !== newPassword,
+    "Choose a different password.",
+  );
 export const profile = z.object({
   name: str,
   image,

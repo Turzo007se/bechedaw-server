@@ -11,10 +11,10 @@ const request = (path, data, headers = {}) =>
     },
     body: data && JSON.stringify(data),
   });
-async function login(role) {
+async function login(role, password = "Market123") {
   const r = await request("/auth/sign-in/email", {
     email: role + "@example.com",
-    password: "Market123",
+    password,
   });
   if (!r.ok) throw Error(await r.text());
   const cookie = r.headers
@@ -126,4 +126,47 @@ test("local simulation only", async () => {
   );
   await admin("/admin/people/" + uid, { action: "ban" });
   await pending("/inventory", null, 403);
+});
+
+test("password changes require the owner, rotate sessions and preserve the account", async () => {
+  assert.equal((await (await request("/health")).json()).demo, true);
+  const person = "password" + Date.now();
+  const currentPassword = "Before123",
+    newPassword = "After123";
+  const account = {
+    name: "Password test",
+    email: person + "@example.com",
+    password: currentPassword,
+    role: "user",
+    image: "/16.jpg",
+  };
+  assert.equal((await request("/account/register", account)).status, 200);
+  const first = await login(person, currentPassword);
+  const second = await login(person, currentPassword);
+  const before = await first("/account/me");
+  const path = "/account/password";
+  const body = { currentPassword, newPassword };
+  assert.equal((await request(path, body)).status, 401);
+  await first(path, { ...body, newPassword: "lowercase" }, 400);
+  await first(path, { ...body, newPassword: currentPassword }, 400);
+  await first(path, { ...body, userId: "another" }, 400);
+  const wrong = await first(
+    path,
+    { ...body, currentPassword: "Wrong123" },
+    400,
+  );
+  assert.match(wrong.message, /incorrect/);
+  await first(path, body);
+  await second("/account/me", null, 401);
+  assert.equal(
+    (
+      await request("/auth/sign-in/email", {
+        email: account.email,
+        password: currentPassword,
+      })
+    ).status,
+    401,
+  );
+  const updated = await login(person, newPassword);
+  assert.equal((await updated("/account/me"))._id, before._id);
 });
